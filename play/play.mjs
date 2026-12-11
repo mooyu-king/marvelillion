@@ -7,6 +7,12 @@ const hud = $("hud");
 const notice = $("notice");
 
 if (document.documentElement.dataset.embedded) {
+  const partnerOrigins = new Set(["https://noillirk.co", "https://kegillion.games", "https://xmasillion.com"]);
+  window.addEventListener("message", event => {
+    if (event.source !== window.parent || !partnerOrigins.has(event.origin) ||
+        event.data?.type !== "marvelillion:ping") return;
+    window.parent.postMessage({ type: "marvelillion:ready" }, event.origin);
+  });
   window.addEventListener("keydown", event => {
     if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
       window.parent.postMessage({ type: "marvelillion:exit-expanded" }, window.location.origin);

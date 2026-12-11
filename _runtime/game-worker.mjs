@@ -403,6 +403,14 @@ function createD1Store(db) {
 }
 
 // ../game/cloudflare/worker.mjs
+var partnerOrigins = [
+  "https://noillirk.co",
+  "https://farflungnoillirk.com",
+  "https://kegillion.games",
+  "https://kabloom.cc",
+  "https://gdkrillion.online",
+  "https://xmasillion.com"
+];
 var cachedCatalog;
 var catalogExpiresAt = 0;
 var cachedStills;
@@ -439,7 +447,7 @@ async function loadQuestionStills(db) {
 }
 var worker_default = {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     if (pathname.startsWith("/play/api/")) {
       const api = createGameApi({
         store: createD1Store(env.GAME_DB),
@@ -448,10 +456,23 @@ var worker_default = {
       });
       return api(request, pathname.slice("/play".length));
     }
-    const response = await env.ASSETS.fetch(request);
+    const partner = pathname === "/play/" && searchParams.get("embed") === "1" && searchParams.get("partner") === "1";
+    const assetRequest = partner ? new Request(request) : request;
+    if (partner) {
+      assetRequest.headers.delete("If-None-Match");
+      assetRequest.headers.delete("If-Modified-Since");
+    }
+    const response = await env.ASSETS.fetch(assetRequest);
     if (pathname !== "/play/" || !response.ok) return response;
     const headers = new Headers(response.headers);
-    headers.set("Content-Security-Policy", "frame-ancestors 'self'");
+    headers.set(
+      "Content-Security-Policy",
+      ["frame-ancestors", "'self'", ...partner ? partnerOrigins : []].join(" ")
+    );
+    if (partner) {
+      headers.delete("X-Frame-Options");
+      headers.set("Cache-Control", "no-store");
+    }
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Referrer-Policy", "no-referrer");
     return new Response(response.body, { status: response.status, headers });
