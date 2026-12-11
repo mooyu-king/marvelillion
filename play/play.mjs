@@ -7,7 +7,14 @@ const hud = $("hud");
 const notice = $("notice");
 
 if (document.documentElement.dataset.embedded) {
-  const partnerOrigins = new Set(["https://noillirk.co", "https://kegillion.games", "https://xmasillion.com"]);
+  const partnerOrigins = new Set([
+    "https://noillirk.co",
+    "https://farflungnoillirk.com",
+    "https://kegillion.games",
+    "https://kabloom.cc",
+    "https://gdkrillion.online",
+    "https://xmasillion.com"
+  ]);
   window.addEventListener("message", event => {
     if (event.source !== window.parent || !partnerOrigins.has(event.origin) ||
         event.data?.type !== "marvelillion:ping") return;
