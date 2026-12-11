@@ -1,0 +1,420 @@
+// ../game/rules.mjs
+import { createHash, randomInt } from "node:crypto";
+
+// ../game/limits.mjs
+var ROUNDS = 6;
+var ROUND_MS = 25e3;
+var POINT_BONUSES = /* @__PURE__ */ new Map([[0, "Core"], [10, "Deep cut"], [25, "Rare"], [50, "Exceptional"]]);
+
+// ../game/rules.mjs
+var ORIGIN_DAY = Date.UTC(2026, 11, 11);
+var DAY_MS = 864e5;
+var roleLabels = { "personal name": "Personal name", "film title": "Film title", "character name": "Character name", "hero codename": "Hero codename", performer: "Performer\u2019s name" };
+var heights = [0, 190, 420, 740, 1130, 1600, 2200];
+var landmarks = ["Street level", "Rooftops", "Clock tower", "Cloud line", "Upper sky", "Night horizon", "Orbital high point"];
+function normalize(value) {
+  return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\b(?:doctor|mister|junior)\b/gu, (word) => ({ doctor: "dr", mister: "mr", junior: "jr" })[word]).replace(/\b(?:jr|sr)\b/gu, "").replace(/^the\b/u, "").replace(/[^\p{L}\p{N}]/gu, "");
+}
+function similar(a, b) {
+  if (a.length < 7 || b.length < 7 || a[0] !== b[0] || a.replace(/\D/gu, "") !== b.replace(/\D/gu, "") || Math.abs(a.length - b.length) > 1) return false;
+  const i = [...a].findIndex((letter, pos) => letter !== b[pos]);
+  if (i < 0) return Math.abs(a.length - b.length) === 1;
+  if (a.length === b.length) {
+    return a.slice(i + 1) === b.slice(i + 1) || a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+  }
+  const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
+  return shorter.slice(i) === longer.slice(i + 1);
+}
+function evaluate(question, input, confirmation = "") {
+  const key = normalize(input);
+  if (!key) return { kind: "empty" };
+  const choices = question.answers.map((item) => ({ item, keys: [item.label, ...item.aliases].map(normalize) }));
+  const exact = choices.filter(({ keys }) => keys.includes(key));
+  if (exact.length === 1) return { kind: "correct", answer: exact[0].item };
+  if (exact.length > 1) return { kind: "ambiguous" };
+  const guesses = choices.filter(({ keys }) => keys.some((alias) => similar(key, alias)));
+  if (guesses.length !== 1) return { kind: guesses.length ? "ambiguous" : "unknown" };
+  if (confirmation === key) return { kind: "correct", answer: guesses[0].item };
+  return { kind: "confirm", key, label: guesses[0].item.label };
+}
+function shuffle(items, pick) {
+  const shuffled = items.slice();
+  for (let last = shuffled.length - 1; last > 0; last--) {
+    const next = pick(last + 1);
+    [shuffled[last], shuffled[next]] = [shuffled[next], shuffled[last]];
+  }
+  return shuffled;
+}
+function seed(text) {
+  let state = createHash("sha256").update(text).digest().readUInt32LE() || 1;
+  return (n) => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) % n;
+  };
+}
+function utcDate(now = Date.now()) {
+  return new Date(now).toISOString().slice(0, 10);
+}
+function createCatalog(lanes, revision) {
+  const days = lanes[0].length;
+  const bank = lanes.flat();
+  function dailyDeck(date) {
+    const day = Math.floor((Date.parse(date + "T00:00:00Z") - ORIGIN_DAY) / DAY_MS);
+    if (!Number.isFinite(day)) throw new Error("Invalid flight date");
+    const cycle = Math.floor(day / days);
+    const slot = (day % days + days) % days;
+    const rotation = shuffle(Array.from({ length: days }, (_, i) => i), seed("rotation-v1:" + cycle));
+    return shuffle(lanes.map((lane, i) => lane[rotation[(slot + 5 * i) % days]]), seed(date + ":" + revision));
+  }
+  function practiceDeck() {
+    return shuffle(bank, randomInt).slice(0, ROUNDS);
+  }
+  function startFlight(id, mode, now, deck = mode === "daily" ? dailyDeck(utcDate(now)) : practiceDeck()) {
+    return {
+      id,
+      mode,
+      date: utcDate(now),
+      revision,
+      deck,
+      phase: "question",
+      index: 0,
+      history: [],
+      started: now,
+      deadline: mode === "daily" ? now + ROUND_MS : null,
+      pending: ""
+    };
+  }
+  return { questions: bank.length, days, revision, dailyDeck, practiceDeck, startFlight };
+}
+function altitude(score) {
+  const phase = Math.min(6, Math.floor(score / 100));
+  const next = heights[phase + 1] ?? heights[phase];
+  return { metres: Math.round(heights[phase] + (next - heights[phase]) * (score % 100 / 100)), landmark: landmarks[phase], phase };
+}
+function publicQuestion(question) {
+  const { id, scope, prompt, kind } = question;
+  return { id, scope, prompt, kind: roleLabels[kind] };
+}
+function finish(flight, status, typed = "", correct = null) {
+  const question = flight.deck[flight.index];
+  const { label, why, source } = correct ?? question.answers[0];
+  flight.history.push({
+    question: publicQuestion(question),
+    status,
+    typed,
+    answer: { label, why, source },
+    reference: question.answers.map(({ label: label2, why: why2, source: source2 }) => ({ label: label2, why: why2, source: source2 })),
+    points: correct ? 50 + correct.bonus : 0,
+    band: correct ? POINT_BONUSES.get(correct.bonus) : null
+  });
+  flight.pending = "";
+  flight.phase = "reveal";
+}
+function expire(flight, now) {
+  if (flight.phase === "question" && flight.deadline !== null && now >= flight.deadline) finish(flight, "timeout");
+}
+function transition(flight, request, now) {
+  expire(flight, now);
+  const { round, action } = request;
+  if (round !== flight.index) return null;
+  if (action === "next" && flight.phase === "reveal") {
+    if (flight.index + 1 === flight.deck.length) {
+      flight.phase = "result";
+    } else {
+      flight.index++;
+      flight.deadline = flight.mode === "daily" ? now + ROUND_MS : null;
+      flight.phase = "question";
+    }
+    return null;
+  }
+  if (flight.phase !== "question") return null;
+  if (action === "skip") {
+    finish(flight, "skipped");
+    return null;
+  }
+  if (action !== "answer") return null;
+  const input = typeof request.input === "string" ? request.input.trim().slice(0, 90) : "";
+  const verdict = evaluate(flight.deck[round], input, request.confirm ? flight.pending : "");
+  flight.pending = verdict.kind === "confirm" ? verdict.key : "";
+  if (verdict.kind === "correct") {
+    finish(flight, "correct", input, verdict.answer);
+    return null;
+  }
+  return { kind: verdict.kind, suggestion: verdict.label };
+}
+function viewFlight(flight, now, questionStills) {
+  expire(flight, now);
+  const { id, phase, mode, date, index, history, revision } = flight;
+  const score = history.reduce((total, row) => total + row.points, 0);
+  const active = flight.deck[index];
+  const question = phase === "question" ? publicQuestion(active) : null;
+  if (question && questionStills) {
+    question.stills = questionStills(active, false);
+    if (!question.stills.length && questionStills(active, true).length) question.stillsPending = true;
+  }
+  const review = questionStills ? history.map((row, round) => ({
+    ...row,
+    question: { ...row.question, stills: questionStills(flight.deck[round], true) }
+  })) : history;
+  return {
+    id,
+    phase,
+    mode,
+    date,
+    index,
+    revision,
+    score,
+    height: altitude(score),
+    history: review,
+    total: flight.deck.length,
+    duration: ROUND_MS,
+    question,
+    remaining: phase === "question" && flight.deadline !== null ? flight.deadline - now : null
+  };
+}
+
+// ../game/api.mjs
+var UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
+var feedbackKinds = /* @__PURE__ */ new Set(["missing", "alias", "scope", "source", "experience"]);
+var HttpError = class extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+};
+function json(value, status = 200) {
+  return Response.json(value, {
+    status,
+    headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" }
+  });
+}
+async function parseBody(request, origin) {
+  if (!/^application\/json(?:;|$)/iu.test(request.headers.get("content-type") ?? "")) {
+    throw new HttpError(415, "Expected JSON.");
+  }
+  const sender = request.headers.get("origin");
+  if (request.headers.get("sec-fetch-site") === "cross-site" || sender && sender !== origin) {
+    throw new HttpError(403, "Use the game page to send this request.");
+  }
+  const reader = request.body?.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  if (reader) {
+    try {
+      for (; ; ) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > 4096) {
+          void reader.cancel().catch(() => {
+          });
+          throw new HttpError(413, "This request is too long.");
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  try {
+    const data = JSON.parse(text);
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error();
+    return data;
+  } catch {
+    throw new HttpError(400, "This request could not be read.");
+  }
+}
+function trim(value, max) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+function uuid(value) {
+  return typeof value === "string" && UUID.test(value);
+}
+function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, questionStills }) {
+  async function requireFlight(id, now) {
+    const record = await store.getFlight(id, now);
+    if (!record) throw new HttpError(404, "This flight has expired. Start a new flight from the lobby.");
+    return record;
+  }
+  async function play(id, now, action) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { flight: previous, version } = await requireFlight(id, now);
+      const flight = structuredClone(previous);
+      const notice = action ? transition(flight, action, now) : null;
+      const view = viewFlight(flight, now, questionStills);
+      const changed = flight.index !== previous.index || flight.phase !== previous.phase || flight.pending !== previous.pending;
+      if (!changed || await store.updateFlight(flight, version)) return action ? { ...view, notice } : view;
+    }
+    throw new HttpError(503, "The flight is busy. Please try again.");
+  }
+  async function feedback(id, payload, now) {
+    const { flight } = await requireFlight(id, now);
+    const { round, category } = payload;
+    const note = trim(payload.note, 600);
+    const source = trim(payload.source, 260);
+    const played = Number.isInteger(round) ? flight.history[round] : null;
+    const flightReport = round === null && flight.phase === "result" && category === "experience";
+    if (!flightReport && !played || !feedbackKinds.has(category) || !note) {
+      throw new HttpError(400, "Choose a feedback category and describe the issue.");
+    }
+    if (source && !/^https?:\/\/[^\s]+$/iu.test(source)) throw new HttpError(400, "Use a full link beginning with https://.");
+    const entry = {
+      receipt: crypto.randomUUID(),
+      status: "received",
+      flight: id,
+      round,
+      category,
+      note,
+      source,
+      questionId: played?.question.id ?? null,
+      revision: flight.revision,
+      result: played?.status ?? "result",
+      guess: played?.typed ?? "",
+      receivedAt: new Date(now).toISOString()
+    };
+    const saved = await store.addFeedback(entry);
+    return json({ receipt: saved.receipt, status: saved.status }, entry.receipt === saved.receipt ? 201 : 200);
+  }
+  return async (request, pathname) => {
+    try {
+      const url = new URL(request.url);
+      const { method } = request;
+      if (pathname === "/api/info" && method === "GET") {
+        const now2 = clock();
+        const { questions, days, revision } = await loadCatalog2();
+        return json({ date: utcDate(now2), questions, days, revision });
+      }
+      if (pathname === "/api/start" && method === "POST") {
+        const { player, mode } = await parseBody(request, url.origin);
+        if (!uuid(player) || !["daily", "practice"].includes(mode)) {
+          throw new HttpError(400, "Choose a flight mode to continue.");
+        }
+        const now2 = clock();
+        let id2 = mode === "daily" ? await store.findDaily(player, utcDate(now2)) : null;
+        if (!id2) {
+          const catalog = await loadCatalog2();
+          const flight = { ...catalog.startFlight(crypto.randomUUID(), mode, now2), player };
+          id2 = await store.createFlight(flight);
+        }
+        return json(await play(id2, now2));
+      }
+      const match = /^\/api\/flight\/([0-9a-f-]+)(?:\/(action|feedback))?$/u.exec(pathname);
+      if (!match || !uuid(match[1])) throw new HttpError(404, "This game request was not found.");
+      const [, id, op] = match;
+      if (method === "GET" && !op) return json(await play(id, clock()));
+      if (method === "GET" && op === "feedback") {
+        await requireFlight(id, clock());
+        const receipt = url.searchParams.get("receipt");
+        const entry = uuid(receipt) ? await store.getFeedback(id, receipt) : null;
+        if (!entry) throw new HttpError(404, "This feedback receipt was not found for this flight.");
+        return json(entry);
+      }
+      if (method !== "POST") throw new HttpError(405, "This action requires POST.");
+      const payload = await parseBody(request, url.origin);
+      const now = clock();
+      if (op === "feedback") return await feedback(id, payload, now);
+      if (op === "action") {
+        if (!["answer", "skip", "next", "timeout"].includes(payload.action) || !Number.isInteger(payload.round) || payload.action === "answer" && (typeof payload.input !== "string" || payload.input.length > 90)) {
+          throw new HttpError(400, "This round action could not be read.");
+        }
+        return json(await play(id, now, payload));
+      }
+      throw new HttpError(404, "This game request was not found.");
+    } catch (error) {
+      if (error instanceof HttpError) return json({ error: error.message }, error.status);
+      console.error("Marvelillion game request failed:", error.message);
+      return json({ error: "The game could not save this action. Please try again." }, 503);
+    }
+  };
+}
+
+// ../game/cloudflare/store.mjs
+function createD1Store(db) {
+  function findDaily(player, date) {
+    return db.prepare("SELECT id FROM game_flights WHERE player = ? AND date = ? AND mode = 'daily'").bind(player, date).first("id");
+  }
+  return {
+    findDaily,
+    async createFlight(flight) {
+      const result = await db.prepare(`
+        INSERT INTO game_flights (id, player, date, mode, started, state)
+        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
+      `).bind(flight.id, flight.player, flight.date, flight.mode, flight.started, JSON.stringify(flight)).run();
+      if (result.meta.changes) return flight.id;
+      const id = flight.mode === "daily" ? await findDaily(flight.player, flight.date) : null;
+      if (!id) throw new Error("Could not create the flight.");
+      return id;
+    },
+    async getFlight(id, now) {
+      const row = await db.prepare("SELECT state, version FROM game_flights WHERE id = ? AND started >= ?").bind(id, now - 40 * 864e5).first();
+      return row ? { flight: JSON.parse(row.state), version: row.version } : null;
+    },
+    async updateFlight(flight, version) {
+      const result = await db.prepare("UPDATE game_flights SET state = ?, version = version + 1 WHERE id = ? AND version = ?").bind(JSON.stringify(flight), flight.id, version).run();
+      return result.meta.changes === 1;
+    },
+    getFeedback(id, receipt) {
+      return db.prepare("SELECT receipt, status, review_note AS note FROM game_feedback WHERE receipt = ? AND flight = ?").bind(receipt, id).first();
+    },
+    async addFeedback(entry) {
+      const { receipt, flight, round, category, note, source, questionId, revision, result, guess, receivedAt } = entry;
+      const roundKey = round ?? -1;
+      const write = await db.prepare(`
+        INSERT INTO game_feedback (receipt, flight, round_key, category, note, source, question_id, revision, result, guess, received_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (flight, round_key, category, note, source) DO NOTHING
+      `).bind(receipt, flight, roundKey, category, note, source, questionId, revision, result, guess, receivedAt).run();
+      if (write.meta.changes) return entry;
+      const existing = await db.prepare(`
+        SELECT receipt, status FROM game_feedback WHERE flight = ? AND round_key = ? AND category = ? AND note = ? AND source = ?
+      `).bind(flight, roundKey, category, note, source).first();
+      if (!existing) throw new Error("Could not recover the feedback receipt.");
+      return existing;
+    }
+  };
+}
+
+// ../game/cloudflare/worker.mjs
+var cachedCatalog;
+var catalogExpiresAt = 0;
+async function loadCatalog(db) {
+  const now = Date.now();
+  if (cachedCatalog && catalogExpiresAt > now) return cachedCatalog;
+  const { results } = await db.prepare(`
+    SELECT catalog.revision, catalog.lane, catalog.questions
+    FROM game_catalog catalog JOIN game_release release ON release.revision = catalog.revision
+    WHERE release.id = 1 ORDER BY catalog.lane
+  `).all();
+  if (results.length !== ROUNDS || results.some((row, index) => row.lane !== index)) {
+    throw new Error("The game catalog has not been published.");
+  }
+  const lanes = results.map((row) => JSON.parse(row.questions));
+  const days = lanes[0].length;
+  if (days < 30 || lanes.some((lane) => lane.length !== days)) throw new Error("Invalid question rotation.");
+  cachedCatalog = createCatalog(lanes, results[0].revision);
+  catalogExpiresAt = now + 3e4;
+  return cachedCatalog;
+}
+var worker_default = {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/play/api/")) {
+      const api = createGameApi({ store: createD1Store(env.GAME_DB), loadCatalog: () => loadCatalog(env.GAME_DB) });
+      return api(request, pathname.slice("/play".length));
+    }
+    const response = await env.ASSETS.fetch(request);
+    if (pathname !== "/play/" || !response.ok) return response;
+    const headers = new Headers(response.headers);
+    headers.set("Content-Security-Policy", "frame-ancestors 'self'");
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "no-referrer");
+    return new Response(response.body, { status: response.status, headers });
+  }
+};
+export {
+  worker_default as default
+};

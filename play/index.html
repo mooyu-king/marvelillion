@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101628">
+  <meta name="description" content="Play six open-answer questions in Marvelillion, a Marvel Krillion–style quiz with Variant Marvel clues, untimed practice, and sourced answers.">
+  <meta name="keywords" content="Marvel Krillion, Variant Marvel, Marvelillion">
+  <title>Marvel Krillion–Style &amp; Variant Marvel Quiz | Marvelillion</title>
+  <script>if (window.parent !== window) document.documentElement.dataset.embedded = "true";</script>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./play.mjs"></script>
+  <script defer data-domain="marvelillion.com" data-api="https://data.1back.link/api/send" src="https://data.1back.link/js/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-wing" viewBox="0 0 24 24"><path d="M3 19 9 5l3 7 3-7 6 14m-14 0 5-4 5 4"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.01M16 16h.01M12 12h.01"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.4-1.5 2.4m0 3h.01"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-pass" viewBox="0 0 24 24"><path d="m5 6 9 6-9 6V6Zm13 0v12"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 20a7 7 0 0 0-8-2V5a8 8 0 0 1 8 2 8 8 0 0 1 8-2v13a7 7 0 0 0-8 2Zm0 0V7"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-5 9 4 14 0v10c-5 4-9-5-14 0"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m6 6-6-6 6-6"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L10 14m9-1v6H5V5h6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></symbol>
+  </svg>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Marvelillion home"><svg><use href="#i-wing"/></svg><span>marvel<span>illion</span></span></a>
+    <button type="button" data-action="help" class="button quiet top-help"><svg><use href="#i-help"/></svg><span>How to play</span></button>
+  </header>
+  <main class="flight" id="flight" data-phase="lobby">
+    <div class="landscape" aria-hidden="true">
+      <img class="base-scene" src="./scene.png" width="1672" height="941" alt="">
+      <canvas class="clear-sky" width="1672" height="941"></canvas>
+      <div class="hero-flight"><canvas class="hero" width="444" height="281"></canvas></div>
+      <span class="flare"></span>
+    </div>
+    <div class="hud" id="hud" hidden></div>
+    <section class="console" id="console" aria-label="Game">
+      <div id="view">
+        <p class="kicker">DAILY MARVEL TRIVIA</p>
+        <h1>Marvelillion</h1>
+        <p class="intro">Play Marvel Krillion–style trivia with Variant Marvel clues.</p>
+        <div class="action-grid">
+          <button type="button" class="button primary" data-action="daily"><svg><use href="#i-up"/></svg>Daily flight</button>
+          <button type="button" class="button neutral" data-action="practice"><svg><use href="#i-dice"/></svg>Practice</button>
+        </div>
+        <p class="small">6 questions · 25 seconds each in Daily</p>
+      </div>
+      <p class="notice" id="notice" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <footer><span>Marvelillion · Fan-made trivia</span><span>Daily changes at 00:00 UTC</span></footer>
+  <dialog id="help">
+    <div class="dialog-top"><h2>How to play</h2><button type="button" data-action="close-help" class="button icon-only" aria-label="Close help" title="Close help"><svg><use href="#i-x"/></svg></button></div>
+    <p>Give one answer that fits the title, year and version on the question. Wrong guesses leave the current question open. A suggested spelling only counts after you confirm it.</p>
+    <p>A correct answer earns 50 points plus an editorial rarity bonus of 0, 10, 25 or 50. Passes and timeouts earn 0. Practice gives you time to think.</p>
+    <p>Every reveal includes a reference answer. Open the sources to see where it comes from, or report an answer that should count.</p>
+  </dialog>
+  <dialog id="feedback" aria-labelledby="feedback-title">
+    <div class="dialog-top"><h2 id="feedback-title">Give feedback</h2><button type="button" data-action="close-feedback" class="button icon-only" aria-label="Close feedback" title="Close feedback"><svg><use href="#i-x"/></svg></button></div>
+    <form id="feedback-form">
+      <div class="feedback-field" id="feedback-target" hidden>
+        <label for="feedback-scope">Feedback about</label>
+        <select id="feedback-scope"></select>
+      </div>
+      <p id="feedback-question" class="small"></p>
+      <div class="feedback-field" id="feedback-category">
+        <label for="category">What needs a look?</label>
+        <select id="category" name="category">
+          <option value="missing">Missing answer</option><option value="alias">Spelling or alias</option>
+          <option value="scope">Question scope</option><option value="source">Evidence or explanation</option>
+          <option value="experience">Game experience</option>
+        </select>
+      </div>
+      <label for="feedback-note">What should we check?</label>
+      <textarea id="feedback-note" name="note" required maxlength="600" rows="3"></textarea>
+      <label for="feedback-source">Source URL (optional)</label>
+      <input type="url" id="feedback-source" name="source" maxlength="260" placeholder="https://">
+      <button type="submit" class="button primary"><svg><use href="#i-arrow"/></svg>Send feedback</button>
+      <button type="button" data-action="check-feedback" id="check-feedback" class="button quiet" hidden><svg><use href="#i-book"/></svg>Check last receipt</button>
+      <p id="feedback-status" class="small" role="status"></p>
+    </form>
+  </dialog>
+  <noscript><p class="no-script">Enable JavaScript to play Marvelillion in this browser.</p></noscript>
+</body>
+</html>

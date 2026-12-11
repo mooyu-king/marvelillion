@@ -1,6 +1,7 @@
 .git
 .git/**
 .gitignore
+_runtime/
 .github/**
 .wrangler/**
 .codex/**

@@ -1,8 +1,21 @@
 {
   "name": "marvelillion",
-  "compatibility_date": "2026-12-11",
+  "compatibility_date": "2026-09-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./_runtime/game-worker.mjs",
+  "workers_dev": true,
+  "routes": [{ "pattern": "marvelillion.com", "custom_domain": true }],
+  "d1_databases": [
+    {
+      "binding": "GAME_DB",
+      "database_name": "marvelillion-game",
+      "database_id": "ba8b44aa-469d-4b4d-a99e-05401e6d1a50"
+    }
+  ],
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/play/", "/play/api/*"],
     "html_handling": "force-trailing-slash",
     "not_found_handling": "404-page"
   }
