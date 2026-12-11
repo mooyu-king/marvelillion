@@ -5,7 +5,6 @@ const ui = $("flight");
 const root = $("view");
 const hud = $("hud");
 const notice = $("notice");
-const original = root.innerHTML;
 
 if (document.documentElement.dataset.embedded) {
   window.addEventListener("keydown", event => {
@@ -343,6 +342,8 @@ document.addEventListener("submit", async event => {
   }
 });
 
+setBusy(false);
+const original = root.innerHTML;
 const saved = storage.get("active");
 if (saved) {
   setBusy(true);
