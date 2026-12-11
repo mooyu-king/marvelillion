@@ -234,13 +234,14 @@ function trim(value, max) {
 function uuid(value) {
   return typeof value === "string" && UUID.test(value);
 }
-function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, questionStills }) {
+function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, loadQuestionStills: loadQuestionStills2 = () => void 0 }) {
   async function requireFlight(id, now) {
     const record = await store.getFlight(id, now);
     if (!record) throw new HttpError(404, "This flight has expired. Start a new flight from the lobby.");
     return record;
   }
   async function play(id, now, action) {
+    const questionStills = await loadQuestionStills2();
     for (let attempt = 0; attempt < 5; attempt++) {
       const { flight: previous, version } = await requireFlight(id, now);
       const flight = structuredClone(previous);
@@ -332,6 +333,29 @@ function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, que
   };
 }
 
+// ../game/question-stills.mjs
+var filmRoundTypes = /* @__PURE__ */ new Set(["lead-cast", "support-character", "plot", "featured-cast", "context"]);
+function parseQuestionStills(text) {
+  const entries = /* @__PURE__ */ new Map();
+  for (const line of text.trim().split(/\r?\n/u)) {
+    if (!line || line.startsWith("#")) continue;
+    const [id, mode, provider, credit, source, src, alt] = line.split("|");
+    const [timing, ...roundTypes] = (mode ?? "").split(":");
+    if (!id || entries.has(id) || !["play", "reveal"].includes(timing) || !provider || !credit || !alt || !roundTypes.every((type) => filmRoundTypes.has(type)) || !source?.startsWith("https://") || !src?.startsWith("https://")) {
+      throw new Error("Invalid question still entry: " + id);
+    }
+    entries.set(id, { timing, roundTypes, provider, credit, source, src, alt });
+  }
+  return (question, revealed) => {
+    const titleIds = question.id.replace(/-(?:lead-cast|support-character|plot|featured-cast|context)$/u, "").split("--");
+    const scoped = entries.get(question.id);
+    const available = (scoped && (revealed || scoped.timing === "play") ? [scoped] : titleIds.map((id) => entries.get(id))).filter(Boolean);
+    if (revealed) return available.map(({ timing, roundTypes, ...still }) => still);
+    if (titleIds.length > 1) return [];
+    return available.filter(({ timing, roundTypes }) => timing === "play" && (!roundTypes.length || roundTypes.some((type) => question.id.endsWith("-" + type)))).map(({ src, credit, alt }) => ({ src, credit, alt }));
+  };
+}
+
 // ../game/cloudflare/store.mjs
 function createD1Store(db) {
   function findDaily(player, date) {
@@ -381,6 +405,8 @@ function createD1Store(db) {
 // ../game/cloudflare/worker.mjs
 var cachedCatalog;
 var catalogExpiresAt = 0;
+var cachedStills;
+var stillsExpiresAt = 0;
 async function loadCatalog(db) {
   const now = Date.now();
   if (cachedCatalog && catalogExpiresAt > now) return cachedCatalog;
@@ -399,11 +425,27 @@ async function loadCatalog(db) {
   catalogExpiresAt = now + 3e4;
   return cachedCatalog;
 }
+async function loadQuestionStills(db) {
+  const now = Date.now();
+  if (stillsExpiresAt > now) return cachedStills;
+  try {
+    const row = await db.prepare("SELECT source FROM game_still_release WHERE id = 1").first();
+    cachedStills = row ? parseQuestionStills(row.source) : void 0;
+  } catch (error) {
+    console.error("Marvelillion question stills could not load:", error.message);
+  }
+  stillsExpiresAt = now + 3e4;
+  return cachedStills;
+}
 var worker_default = {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith("/play/api/")) {
-      const api = createGameApi({ store: createD1Store(env.GAME_DB), loadCatalog: () => loadCatalog(env.GAME_DB) });
+      const api = createGameApi({
+        store: createD1Store(env.GAME_DB),
+        loadCatalog: () => loadCatalog(env.GAME_DB),
+        loadQuestionStills: () => loadQuestionStills(env.GAME_DB)
+      });
       return api(request, pathname.slice("/play".length));
     }
     const response = await env.ASSETS.fetch(request);
