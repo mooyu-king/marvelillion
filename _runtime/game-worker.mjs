@@ -409,7 +409,8 @@ var partnerOrigins = [
   "https://kegillion.games",
   "https://kabloom.cc",
   "https://gdkrillion.online",
-  "https://xmasillion.com"
+  "https://xmasillion.com",
+  "https://fortillion.app"
 ];
 var cachedCatalog;
 var catalogExpiresAt = 0;

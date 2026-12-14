@@ -13,7 +13,8 @@ if (document.documentElement.dataset.embedded) {
     "https://kegillion.games",
     "https://kabloom.cc",
     "https://gdkrillion.online",
-    "https://xmasillion.com"
+    "https://xmasillion.com",
+    "https://fortillion.app"
   ]);
   window.addEventListener("message", event => {
     if (event.source !== window.parent || !partnerOrigins.has(event.origin) ||
