@@ -57,19 +57,25 @@ function seed(text) {
 function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
-function createCatalog(lanes, revision) {
+function createCatalog(lanes, revision, { rolling = false } = {}) {
   const days = lanes[0].length;
   const bank = lanes.flat();
+  const slots = Array.from({ length: days }, (_, i) => i);
+  function deckFor(slot, rotation) {
+    return lanes.map((lane, i) => lane[rotation[(slot + 5 * i) % days]]);
+  }
   function dailyDeck(date) {
     const day = Math.floor((Date.parse(date + "T00:00:00Z") - ORIGIN_DAY) / DAY_MS);
     if (!Number.isFinite(day)) throw new Error("Invalid flight date");
     const cycle = Math.floor(day / days);
     const slot = (day % days + days) % days;
-    const rotation = shuffle(Array.from({ length: days }, (_, i) => i), seed("rotation-v1:" + cycle));
-    return shuffle(lanes.map((lane, i) => lane[rotation[(slot + 5 * i) % days]]), seed(date + ":" + revision));
+    const rotation = rolling ? slots : shuffle(slots, seed("rotation-v1:" + cycle));
+    return shuffle(deckFor(slot, rotation), seed(date + ":" + revision));
   }
-  function practiceDeck() {
-    return shuffle(bank, randomInt).slice(0, ROUNDS);
+  function practiceDeck(player = "", index = 0) {
+    if (!rolling) return shuffle(bank, randomInt).slice(0, ROUNDS);
+    const order = shuffle(slots, seed("practice-v1:" + player));
+    return shuffle(deckFor(order[index % days], slots), seed(player + ":" + index));
   }
   function startFlight(id, mode, now, deck = mode === "daily" ? dailyDeck(utcDate(now)) : practiceDeck()) {
     return {
@@ -86,7 +92,7 @@ function createCatalog(lanes, revision) {
       pending: ""
     };
   }
-  return { questions: bank.length, days, revision, dailyDeck, practiceDeck, startFlight };
+  return { questions: bank.length, days, revision, dailyDeck, practiceDeck, startFlight, rolling };
 }
 function altitude(score) {
   const phase = Math.min(6, Math.floor(score / 100));
@@ -234,6 +240,14 @@ function trim(value, max) {
 function uuid(value) {
   return typeof value === "string" && UUID.test(value);
 }
+function feedbackSource(value) {
+  if (!value) return "";
+  const url = /^https?:\/\/[^/\\\s][^\\\s]*$/iu.test(value) && URL.parse(value);
+  if (!url?.hostname || url.username || url.password) {
+    throw new HttpError(400, "Use a full web link beginning with https:// or http://.");
+  }
+  return value;
+}
 function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, loadQuestionStills: loadQuestionStills2 = () => void 0 }) {
   async function requireFlight(id, now) {
     const record = await store.getFlight(id, now);
@@ -256,13 +270,13 @@ function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, loa
     const { flight } = await requireFlight(id, now);
     const { round, category } = payload;
     const note = trim(payload.note, 600);
-    const source = trim(payload.source, 260);
+    const source = typeof payload.source === "string" ? payload.source.trim() : "";
     const played = Number.isInteger(round) ? flight.history[round] : null;
     const flightReport = round === null && flight.phase === "result" && category === "experience";
     if (!flightReport && !played || !feedbackKinds.has(category) || !note) {
       throw new HttpError(400, "Choose a feedback category and describe the issue.");
     }
-    if (source && !/^https?:\/\/[^\s]+$/iu.test(source)) throw new HttpError(400, "Use a full link beginning with https://.");
+    if (source.length > 260) throw new HttpError(400, "The source link is too long.");
     const entry = {
       receipt: crypto.randomUUID(),
       status: "received",
@@ -270,7 +284,7 @@ function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, loa
       round,
       category,
       note,
-      source,
+      source: feedbackSource(source),
       questionId: played?.question.id ?? null,
       revision: flight.revision,
       result: played?.status ?? "result",
@@ -298,9 +312,19 @@ function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, loa
         let id2 = mode === "daily" ? await store.findDaily(player, utcDate(now2)) : null;
         if (!id2) {
           const catalog = await loadCatalog2();
-          const flight = { ...catalog.startFlight(crypto.randomUUID(), mode, now2), player };
-          id2 = await store.createFlight(flight);
+          if (mode === "practice" && catalog.rolling) {
+            for (let attempt = 0; attempt < 5 && !id2; attempt++) {
+              const practiceIndex = await store.nextPracticeIndex(player);
+              const deck = catalog.practiceDeck(player, practiceIndex);
+              const flight = { ...catalog.startFlight(crypto.randomUUID(), mode, now2, deck), player, practiceIndex };
+              id2 = await store.createFlight(flight);
+            }
+          } else {
+            const flight = { ...catalog.startFlight(crypto.randomUUID(), mode, now2), player };
+            id2 = await store.createFlight(flight);
+          }
         }
+        if (!id2) throw new HttpError(503, "The flight is busy. Please try again.");
         return json(await play(id2, now2));
       }
       const match = /^\/api\/flight\/([0-9a-f-]+)(?:\/(action|feedback))?$/u.exec(pathname);
@@ -334,7 +358,7 @@ function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, loa
 }
 
 // ../game/question-stills.mjs
-var filmRoundTypes = /* @__PURE__ */ new Set(["lead-cast", "support-character", "plot", "featured-cast", "context"]);
+var filmRoundTypes = /* @__PURE__ */ new Set(["lead-cast", "support-character", "plot", "featured-cast", "context", "crew"]);
 function parseQuestionStills(text) {
   const entries = /* @__PURE__ */ new Map();
   for (const line of text.trim().split(/\r?\n/u)) {
@@ -347,7 +371,7 @@ function parseQuestionStills(text) {
     entries.set(id, { timing, roundTypes, provider, credit, source, src, alt });
   }
   return (question, revealed) => {
-    const titleIds = question.id.replace(/-(?:lead-cast|support-character|plot|featured-cast|context)$/u, "").split("--");
+    const titleIds = question.id.replace(/-(?:lead-cast|support-character|plot|featured-cast|context|crew)$/u, "").split("--");
     const scoped = entries.get(question.id);
     const available = (scoped && (revealed || scoped.timing === "play") ? [scoped] : titleIds.map((id) => entries.get(id))).filter(Boolean);
     if (revealed) return available.map(({ timing, roundTypes, ...still }) => still);
@@ -357,44 +381,54 @@ function parseQuestionStills(text) {
 }
 
 // ../game/cloudflare/store.mjs
-function createD1Store(db) {
+function createD1Store(db, edition = "marvel") {
+  const flights = edition === "dc" ? "dc_flights" : "game_flights";
+  const feedback = edition === "dc" ? "dc_feedback" : "game_feedback";
   function findDaily(player, date) {
-    return db.prepare("SELECT id FROM game_flights WHERE player = ? AND date = ? AND mode = 'daily'").bind(player, date).first("id");
+    return db.prepare(`SELECT id FROM ${flights} WHERE player = ? AND date = ? AND mode = 'daily'`).bind(player, date).first("id");
   }
   return {
     findDaily,
+    async nextPracticeIndex(player) {
+      const previous = await db.prepare(`
+        SELECT MAX(json_extract(state, '$.practiceIndex')) AS practice_index FROM ${flights}
+        WHERE player = ? AND mode = 'practice' AND json_extract(state, '$.practiceIndex') IS NOT NULL
+      `).bind(player).first("practice_index");
+      return previous === null ? 0 : previous + 1;
+    },
     async createFlight(flight) {
       const result = await db.prepare(`
-        INSERT INTO game_flights (id, player, date, mode, started, state)
+        INSERT INTO ${flights} (id, player, date, mode, started, state)
         VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
       `).bind(flight.id, flight.player, flight.date, flight.mode, flight.started, JSON.stringify(flight)).run();
       if (result.meta.changes) return flight.id;
+      if (flight.practiceIndex !== void 0) return null;
       const id = flight.mode === "daily" ? await findDaily(flight.player, flight.date) : null;
       if (!id) throw new Error("Could not create the flight.");
       return id;
     },
     async getFlight(id, now) {
-      const row = await db.prepare("SELECT state, version FROM game_flights WHERE id = ? AND started >= ?").bind(id, now - 40 * 864e5).first();
+      const row = await db.prepare(`SELECT state, version FROM ${flights} WHERE id = ? AND started >= ?`).bind(id, now - 40 * 864e5).first();
       return row ? { flight: JSON.parse(row.state), version: row.version } : null;
     },
     async updateFlight(flight, version) {
-      const result = await db.prepare("UPDATE game_flights SET state = ?, version = version + 1 WHERE id = ? AND version = ?").bind(JSON.stringify(flight), flight.id, version).run();
+      const result = await db.prepare(`UPDATE ${flights} SET state = ?, version = version + 1 WHERE id = ? AND version = ?`).bind(JSON.stringify(flight), flight.id, version).run();
       return result.meta.changes === 1;
     },
     getFeedback(id, receipt) {
-      return db.prepare("SELECT receipt, status, review_note AS note FROM game_feedback WHERE receipt = ? AND flight = ?").bind(receipt, id).first();
+      return db.prepare(`SELECT receipt, status, review_note AS note FROM ${feedback} WHERE receipt = ? AND flight = ?`).bind(receipt, id).first();
     },
     async addFeedback(entry) {
       const { receipt, flight, round, category, note, source, questionId, revision, result, guess, receivedAt } = entry;
       const roundKey = round ?? -1;
       const write = await db.prepare(`
-        INSERT INTO game_feedback (receipt, flight, round_key, category, note, source, question_id, revision, result, guess, received_at)
+        INSERT INTO ${feedback} (receipt, flight, round_key, category, note, source, question_id, revision, result, guess, received_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (flight, round_key, category, note, source) DO NOTHING
       `).bind(receipt, flight, roundKey, category, note, source, questionId, revision, result, guess, receivedAt).run();
       if (write.meta.changes) return entry;
       const existing = await db.prepare(`
-        SELECT receipt, status FROM game_feedback WHERE flight = ? AND round_key = ? AND category = ? AND note = ? AND source = ?
+        SELECT receipt, status FROM ${feedback} WHERE flight = ? AND round_key = ? AND category = ? AND note = ? AND source = ?
       `).bind(flight, roundKey, category, note, source).first();
       if (!existing) throw new Error("Could not recover the feedback receipt.");
       return existing;
@@ -412,16 +446,16 @@ var partnerOrigins = [
   "https://xmasillion.com",
   "https://fortillion.app"
 ];
-var cachedCatalog;
-var catalogExpiresAt = 0;
-var cachedStills;
-var stillsExpiresAt = 0;
-async function loadCatalog(db) {
+var editions = {
+  "/play": { key: "marvel", tables: "game", minimumDays: 30 },
+  "/dc-krillion/play": { key: "dc", tables: "dc", minimumDays: 1 }
+};
+async function loadCatalog(db, edition) {
   const now = Date.now();
-  if (cachedCatalog && catalogExpiresAt > now) return cachedCatalog;
+  if (edition.catalog && edition.catalogExpiresAt > now) return edition.catalog;
   const { results } = await db.prepare(`
     SELECT catalog.revision, catalog.lane, catalog.questions
-    FROM game_catalog catalog JOIN game_release release ON release.revision = catalog.revision
+    FROM ${edition.tables}_catalog catalog JOIN ${edition.tables}_release release ON release.revision = catalog.revision
     WHERE release.id = 1 ORDER BY catalog.lane
   `).all();
   if (results.length !== ROUNDS || results.some((row, index) => row.lane !== index)) {
@@ -429,33 +463,35 @@ async function loadCatalog(db) {
   }
   const lanes = results.map((row) => JSON.parse(row.questions));
   const days = lanes[0].length;
-  if (days < 30 || lanes.some((lane) => lane.length !== days)) throw new Error("Invalid question rotation.");
-  cachedCatalog = createCatalog(lanes, results[0].revision);
-  catalogExpiresAt = now + 3e4;
-  return cachedCatalog;
+  if (days < edition.minimumDays || lanes.some((lane) => lane.length !== days)) throw new Error("Invalid question rotation.");
+  edition.catalog = createCatalog(lanes, results[0].revision, { rolling: edition.key === "dc" });
+  edition.catalogExpiresAt = now + 3e4;
+  return edition.catalog;
 }
-async function loadQuestionStills(db) {
+async function loadQuestionStills(db, edition) {
   const now = Date.now();
-  if (stillsExpiresAt > now) return cachedStills;
+  if (edition.stillsExpiresAt > now) return edition.stills;
   try {
-    const row = await db.prepare("SELECT source FROM game_still_release WHERE id = 1").first();
-    cachedStills = row ? parseQuestionStills(row.source) : void 0;
+    const row = await db.prepare(`SELECT source FROM ${edition.tables}_still_release WHERE id = 1`).first();
+    edition.stills = row ? parseQuestionStills(row.source) : void 0;
   } catch (error) {
-    console.error("Marvelillion question stills could not load:", error.message);
+    console.error(`${edition.key} question stills could not load:`, error.message);
   }
-  stillsExpiresAt = now + 3e4;
-  return cachedStills;
+  edition.stillsExpiresAt = now + 3e4;
+  return edition.stills;
 }
 var worker_default = {
   async fetch(request, env) {
     const { pathname, searchParams } = new URL(request.url);
-    if (pathname.startsWith("/play/api/")) {
+    const base = Object.keys(editions).find((path) => pathname.startsWith(path + "/api/"));
+    if (base) {
+      const edition = editions[base];
       const api = createGameApi({
-        store: createD1Store(env.GAME_DB),
-        loadCatalog: () => loadCatalog(env.GAME_DB),
-        loadQuestionStills: () => loadQuestionStills(env.GAME_DB)
+        store: createD1Store(env.GAME_DB, edition.key),
+        loadCatalog: () => loadCatalog(env.GAME_DB, edition),
+        loadQuestionStills: () => loadQuestionStills(env.GAME_DB, edition)
       });
-      return api(request, pathname.slice("/play".length));
+      return api(request, pathname.slice(base.length));
     }
     const partner = pathname === "/play/" && searchParams.get("embed") === "1" && searchParams.get("partner") === "1";
     const assetRequest = partner ? new Request(request) : request;
@@ -464,7 +500,7 @@ var worker_default = {
       assetRequest.headers.delete("If-Modified-Since");
     }
     const response = await env.ASSETS.fetch(assetRequest);
-    if (pathname !== "/play/" || !response.ok) return response;
+    if (pathname !== "/play/" && pathname !== "/dc-krillion/play/" || !response.ok) return response;
     const headers = new Headers(response.headers);
     headers.set(
       "Content-Security-Policy",

@@ -1,4 +1,4 @@
 :HL["/_next/static/css/250ec568250b1e5e.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
-1:[["children",{"s":{"n":"page","t":"d","k":"terms","s":["_not-found","_global-error","Christmas-krillion","manifest.webmanifest","robots.txt","sitemap.xml"]},"h":131168,"c":"$Q2"}]]
-0:{"b":"g33zVKV7tK5aZU0A4USE1","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+1:[["children",{"s":{"n":"page","t":"d","k":"terms","s":["_not-found","_global-error","Christmas-krillion","dc-krillion","manifest.webmanifest","robots.txt","sitemap.xml"]},"h":131168,"c":"$Q2"}]]
+0:{"b":"gWbS69rgFyuAuW9jJc_DN","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}

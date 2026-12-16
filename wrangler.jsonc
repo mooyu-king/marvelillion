@@ -15,7 +15,7 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/play/", "/play/api/*"],
+    "run_worker_first": ["/play/", "/play/api/*", "/dc-krillion/play/", "/dc-krillion/play/api/*"],
     "html_handling": "force-trailing-slash",
     "not_found_handling": "404-page"
   }

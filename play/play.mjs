@@ -5,6 +5,8 @@ const ui = $("flight");
 const root = $("view");
 const hud = $("hud");
 const notice = $("notice");
+const dcEdition = document.documentElement.dataset.edition === "dc";
+const storagePrefix = dcEdition ? "dc-krillion:" : "marvelillion:";
 
 if (document.documentElement.dataset.embedded) {
   const partnerOrigins = new Set([
@@ -28,9 +30,9 @@ if (document.documentElement.dataset.embedded) {
   });
 }
 const storage = {
-  get(key) { try { return localStorage.getItem("marvelillion:" + key); } catch { return null; } },
-  set(key, value) { try { localStorage.setItem("marvelillion:" + key, value); } catch { /* storage is optional */ } },
-  clear(key) { try { localStorage.removeItem("marvelillion:" + key); } catch { /* storage is optional */ } }
+  get(key) { try { return localStorage.getItem(storagePrefix + key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(storagePrefix + key, value); } catch { /* storage is optional */ } },
+  clear(key) { try { localStorage.removeItem(storagePrefix + key); } catch { /* storage is optional */ } }
 };
 const player = storage.get("player") ?? crypto.randomUUID();
 storage.set("player", player);
@@ -238,8 +240,8 @@ async function act(action, input = "") {
 }
 
 async function share() {
-  const message = "Marvelillion · " + state.date + " · " + state.score + "/600 · " + state.height.landmark + "\n" +
-    state.history.map(item => item.points ? "◆" : "◇").join("") + "\n" + location.origin;
+  const message = (dcEdition ? "DC Krillion" : "Marvelillion") + " · " + state.date + " · " + state.score + "/600 · " + state.height.landmark + "\n" +
+    state.history.map(item => item.points ? "◆" : "◇").join("") + "\n" + location.origin + (dcEdition ? "/dc-krillion/" : "");
   try { await navigator.clipboard.writeText(message); hint("Flight result copied."); }
   catch {
     const fallback = document.createElement("textarea");
