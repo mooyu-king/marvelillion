@@ -57,6 +57,23 @@ function seed(text) {
 function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
+var datedCasts = {
+  "2026-12-22": [
+    [0, "guardians-of-the-galaxy-featured-cast", [0, 2, 3], "Who played Star-Lord, Drax or Ronan in the first Guardians of the Galaxy film?"],
+    [1, "captain-marvel-featured-cast", [1, 2, 3], "Name the actor behind Fury, Talos or pilot Maria Rambeau in Captain Marvel (2019)."],
+    [2, "iron-man-2-featured-cast", [1, 2, 3], "In Iron Man 2, who played War Machine, Black Widow or Whiplash?"]
+  ]
+};
+function withDatedCasts(deck, date, bank, revision, rolling) {
+  if (rolling || revision !== "2026-12-11-b") return deck;
+  for (const [slot, stillId, indices, prompt] of datedCasts[date] ?? []) {
+    const base = bank.find((q) => q.id === stillId);
+    if (!base) throw Error("Missing film " + stillId);
+    const answers = indices.map((n, i) => ({ ...base.answers[n], bonus: [0, 25, 50][i] }));
+    deck[slot] = { ...base, id: "cast-" + date + "-" + slot, stillId, prompt, answers };
+  }
+  return deck;
+}
 function createCatalog(lanes, revision, { rolling = false } = {}) {
   const days = lanes[0].length;
   const bank = lanes.flat();
@@ -70,7 +87,7 @@ function createCatalog(lanes, revision, { rolling = false } = {}) {
     const cycle = Math.floor(day / days);
     const slot = (day % days + days) % days;
     const rotation = rolling ? slots : shuffle(slots, seed("rotation-v1:" + cycle));
-    return shuffle(deckFor(slot, rotation), seed(date + ":" + revision));
+    return withDatedCasts(shuffle(deckFor(slot, rotation), seed(date + ":" + revision)), date, bank, revision, rolling);
   }
   function practiceDeck(player = "", index = 0) {
     if (!rolling) return shuffle(bank, randomInt).slice(0, ROUNDS);
@@ -371,6 +388,7 @@ function parseQuestionStills(text) {
     entries.set(id, { timing, roundTypes, provider, credit, source, src, alt });
   }
   return (question, revealed) => {
+    if (question.stillId) question = { ...question, id: question.stillId };
     const titleIds = question.id.replace(/-(?:lead-cast|support-character|plot|featured-cast|context|crew)$/u, "").split("--");
     const scoped = entries.get(question.id);
     const available = (scoped && (revealed || scoped.timing === "play") ? [scoped] : titleIds.map((id) => entries.get(id))).filter(Boolean);
