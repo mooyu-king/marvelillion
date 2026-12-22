@@ -57,7 +57,76 @@ function seed(text) {
 function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
+var datedDC = {
+  "2026-12-23": [
+    [
+      2,
+      "man-of-steel",
+      "Name the Kryptonian raised by the Kents, his birth father or the general who hunts him in Man of Steel.",
+      "Kal-El"
+    ],
+    [
+      0,
+      "batman-returns",
+      "Which Batman Returns character is Catwoman, the Penguin or the tycoon who employs Selina?",
+      "Catwoman"
+    ],
+    [
+      1,
+      "aquaman",
+      "In Aquaman (2018), name the queen of Atlantis who leaves for the surface or one of her two sons.",
+      "Aquaman"
+    ]
+  ]
+};
+function withDC(deck, date, bank, revision) {
+  if (revision !== "dc-2026-12-16-b") return deck;
+  for (const [slot, film, prompt, hero] of datedDC[date] ?? []) {
+    const plot = bank.find((q) => q.id === film + "-plot");
+    const context = bank.find((q) => q.id === film + "-context");
+    const cast = [plot.answers[film === "batman-returns" ? 1 : 0], ...context.answers];
+    const answers = cast.map((a, i) => ({
+      ...a,
+      aliases: [.../* @__PURE__ */ new Set([...a.aliases, ...!i ? [hero] : film === "batman-returns" && i === 1 ? ["Penguin", "The Penguin"] : []])],
+      bonus: [0, 25, 50][i]
+    }));
+    deck[slot] = { ...plot, id: "dc-" + date + "-" + slot, prompt, answers, stillId: plot.id };
+  }
+  return deck;
+}
 var datedCasts = {
+  "2026-12-23": [
+    [
+      1,
+      "captain-america-the-winter-soldier-featured-cast",
+      [
+        1,
+        2,
+        3
+      ],
+      "Name the actor behind the Winter Soldier, Falcon or Alexander Pierce in the second Captain America film."
+    ],
+    [
+      4,
+      "thor-the-dark-world-featured-cast",
+      [
+        1,
+        2,
+        3
+      ],
+      "Who plays the astrophysicist Jane Foster, Loki or the Dark Elf Malekith in Thor: The Dark World?"
+    ],
+    [
+      2,
+      "doctor-strange-in-the-multiverse-of-madness-featured-cast",
+      [
+        0,
+        2,
+        3
+      ],
+      "Which performer plays a portal user in Multiverse of Madness? Choose Stephen Strange, America Chavez or Wong."
+    ]
+  ],
   "2026-12-22": [
     [0, "guardians-of-the-galaxy-featured-cast", [0, 2, 3], "Who played Star-Lord, Drax or Ronan in the first Guardians of the Galaxy film?"],
     [1, "captain-marvel-featured-cast", [1, 2, 3], "Name the actor behind Fury, Talos or pilot Maria Rambeau in Captain Marvel (2019)."],
@@ -65,7 +134,8 @@ var datedCasts = {
   ]
 };
 function withDatedCasts(deck, date, bank, revision, rolling) {
-  if (rolling || revision !== "2026-12-11-b") return deck;
+  if (rolling) return withDC(deck, date, bank, revision);
+  if (revision !== "2026-12-11-b") return deck;
   for (const [slot, stillId, indices, prompt] of datedCasts[date] ?? []) {
     const base = bank.find((q) => q.id === stillId);
     if (!base) throw Error("Missing film " + stillId);
