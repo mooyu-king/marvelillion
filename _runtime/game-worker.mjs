@@ -58,6 +58,26 @@ function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
 var datedDC = {
+  "2026-12-24": [
+    [
+      1,
+      "batman-begins",
+      "Who is the man behind Batman, his childhood friend Rachel or the psychiatrist behind Scarecrow in Batman Begins?",
+      "Batman"
+    ],
+    [
+      2,
+      "superman-1978",
+      "In Superman (1978), give the name of the hero on Earth, his Kryptonian father or his criminal rival Lex.",
+      "Superman"
+    ],
+    [
+      4,
+      "shazam",
+      "Name the teenager who becomes Shazam, his wizard benefactor or the villain Dr Sivana in Shazam!",
+      "Shazam"
+    ]
+  ],
   "2026-12-23": [
     [
       2,
@@ -95,6 +115,38 @@ function withDC(deck, date, bank, revision) {
   return deck;
 }
 var datedCasts = {
+  "2026-12-24": [
+    [
+      3,
+      "eternals-featured-cast",
+      [
+        0,
+        1,
+        2
+      ],
+      "Who plays Sersi, Ikaris or Kingo in Eternals?"
+    ],
+    [
+      1,
+      "ant-man-and-the-wasp-featured-cast",
+      [
+        0,
+        1,
+        2
+      ],
+      "In Ant-Man and the Wasp, who plays Scott, Hope or Janet?"
+    ],
+    [
+      2,
+      "thor-love-and-thunder-featured-cast",
+      [
+        0,
+        2,
+        3
+      ],
+      "Name the actor playing Thor, Gorr or Valkyrie in Love and Thunder."
+    ]
+  ],
   "2026-12-23": [
     [
       1,
