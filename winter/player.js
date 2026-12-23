@@ -53,7 +53,7 @@ if (!customElements.get("winter-quiz")) customElements.define("winter-quiz",clas
     ['Weight at each end of a short grip','A single handle above a rounded weight','A flat disc with a central opening'],
     ['Bar in front of the shoulders · ___ squat','Step sideways · ___ lunge','Step behind you · ___ lunge']
   ]
-  const prompt={
+  const prompt=this.dataset.quiz?JSON.parse(this.dataset.quiz):{
     1:[hints[0],['Europe','Asia'],[0,1,0,1]],
     3:[hints[1],[labels.slice(0,2),labels.slice(2)],[0,1]],
     6:[hints[2],['Operator','Gadget'],[0,1,1,0]],

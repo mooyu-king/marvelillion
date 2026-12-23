@@ -3,8 +3,8 @@
 4:I[5975,[],""]
 9:"static/chunks/986-5d3535c936e7d577.js"
 a:"static/chunks/839-5f0f48174fe57a38.js"
-b:"static/chunks/app/layout-7c833744974e0289.js"
-c:I[1986,["986","$9","839","$a","177","$b"],""]
+b:"static/chunks/app/page-44a902f8c33e02b9.js"
+c:I[1986,["986","$9","839","$a","974","$b"],""]
 d:I[6914,[],"OutletBoundary"]
 e:"$Sreact.suspense"
 11:"ViewportBoundary"
@@ -17,7 +17,7 @@ e:"$Sreact.suspense"
 7:X
 8:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$2","c",{"children":[["$","main",null,{"id":"main-content","className":"info-main","children":["$","section",null,{"className":"info-article","children":[["$","h1",null,{"children":"Page not found"}],["$","p",null,{"className":"lead","children":"This address doesn’t lead to a Marvelillion page."}],["$","$Lc",null,{"href":"/","className":"primary-button","prefetch":false,"children":[["$","svg",null,{"width":"20","height":"20","viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"1.65","strokeLinecap":"round","strokeLinejoin":"round","aria-hidden":"true","children":["$","path",null,{"d":"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zm-6-3-2 4-4 2 2-4z"}]}]," Back to the scene"]}]]}]}],null,["$","$Ld",null,{"children":["$","$e",null,{"name":"Next.MetadataOutlet","children":"$@f"}]}]]}],"p":"$@10","v":null,"s":"$7"}}]]
 1:[["children",{"s":"_not-found","h":64,"d":{"r":["$","$2","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","template":["$","$L4",null,{}]}]]}],"p":"$@5","v":"$6","s":"$7"},"c":"$Q8"}]]
-0:{"t":{"t":{"s":"","h":16,"c":"$Q1"},"h":{"r":["$","$2","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L12",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#080c1e"}],["$","meta","3",{"name":"color-scheme","content":"light dark"}]]}],["$","$L14",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$e",null,{"name":"Next.Metadata","children":[["$","meta","0",{"name":"application-name","content":"Marvelillion"}],["$","link","1",{"rel":"manifest","href":"/manifest.webmanifest"}],["$","meta","2",{"name":"robots","content":"index, follow"}],["$","link","3",{"rel":"icon","href":"/marvelillion-favicon.png","sizes":"32x32","type":"image/png"}],["$","link","4",{"rel":"apple-touch-icon","href":"/marvelillion-apple-touch.png","sizes":"180x180","type":"image/png"}],["$","$L15","5",{}]]}]}],null]}],null]}],"p":"$@16","v":null,"s":"$7"}},"u":"$@17","b":"wiWqZWdB7dGvPS1XW-4-S"}
+0:{"t":{"t":{"s":"","h":16,"c":"$Q1"},"h":{"r":["$","$2","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L12",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#080c1e"}],["$","meta","3",{"name":"color-scheme","content":"light dark"}]]}],["$","$L14",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$e",null,{"name":"Next.Metadata","children":[["$","meta","0",{"name":"application-name","content":"Marvelillion"}],["$","link","1",{"rel":"manifest","href":"/manifest.webmanifest"}],["$","meta","2",{"name":"robots","content":"index, follow"}],["$","link","3",{"rel":"icon","href":"/marvelillion-favicon.png","sizes":"32x32","type":"image/png"}],["$","link","4",{"rel":"apple-touch-icon","href":"/marvelillion-apple-touch.png","sizes":"180x180","type":"image/png"}],["$","$L15","5",{}]]}]}],null]}],null]}],"p":"$@16","v":null,"s":"$7"}},"u":"$@17","b":"fBMwMK2R2-GpwR8WuYxAN"}
 f:null
 17:true
 7:300
