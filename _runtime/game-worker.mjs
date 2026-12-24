@@ -58,6 +58,26 @@ function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
 var datedDC = {
+  "2026-12-25": [
+    [
+      1,
+      "wonder-woman",
+      "In Wonder Woman (2017), name the Amazon who leaves the island, her warrior aunt or the British official who is secretly Ares.",
+      "Wonder Woman"
+    ],
+    [
+      5,
+      "birds-of-prey",
+      "In Birds of Prey, give the identity of the former Joker ally, Huntress or Black Mask.",
+      "Harley Quinn"
+    ],
+    [
+      2,
+      "the-dark-knight",
+      "Name Batman, the district attorney or the police lieutenant who work together in The Dark Knight.",
+      "Batman"
+    ]
+  ],
   "2026-12-24": [
     [
       1,
@@ -115,6 +135,38 @@ function withDC(deck, date, bank, revision) {
   return deck;
 }
 var datedCasts = {
+  "2026-12-25": [
+    [
+      2,
+      "doctor-strange-featured-cast",
+      [
+        0,
+        1,
+        3
+      ],
+      "In the 2016 Doctor Strange film, who plays Stephen, Mordo or Kaecilius?"
+    ],
+    [
+      3,
+      "black-widow-featured-cast",
+      [
+        1,
+        2,
+        3
+      ],
+      "In Black Widow, who brings Yelena, Alexei or Melina to the screen?"
+    ],
+    [
+      4,
+      "guardians-of-the-galaxy-featured-cast",
+      [
+        0,
+        1,
+        2
+      ],
+      "Which actor first played Star-Lord, Gamora or Drax in Guardians of the Galaxy?"
+    ]
+  ],
   "2026-12-24": [
     [
       3,
