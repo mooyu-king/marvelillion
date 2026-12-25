@@ -58,6 +58,28 @@ function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
 var datedDC = {
+  "2026-12-26": [
+    [
+      2,
+      "the-batman",
+      "In The Batman (2022), give the civilian name of Batman, the Riddler or the police lieutenant who works with Batman.",
+      "Batman"
+    ],
+    [
+      1,
+      "the-dark-knight-rises",
+      "In The Dark Knight Rises, name the masked mercenary, the cat burglar or the woman who poses as a Wayne Enterprises board member. Use her boardroom name.",
+      "Bane",
+      1
+    ],
+    [
+      3,
+      "batman-1989",
+      "In Batman (1989), give the name of the Joker before his fall, the photographer or the Wayne family butler.",
+      "Joker",
+      1
+    ]
+  ],
   "2026-12-25": [
     [
       1,
@@ -121,10 +143,10 @@ var datedDC = {
 };
 function withDC(deck, date, bank, revision) {
   if (revision !== "dc-2026-12-16-b") return deck;
-  for (const [slot, film, prompt, hero] of datedDC[date] ?? []) {
+  for (const [slot, film, prompt, hero, lead] of datedDC[date] ?? []) {
     const plot = bank.find((q) => q.id === film + "-plot");
     const context = bank.find((q) => q.id === film + "-context");
-    const cast = [plot.answers[film === "batman-returns" ? 1 : 0], ...context.answers];
+    const cast = [plot.answers[lead ?? (film === "batman-returns" ? 1 : 0)], ...context.answers];
     const answers = cast.map((a, i) => ({
       ...a,
       aliases: [.../* @__PURE__ */ new Set([...a.aliases, ...!i ? [hero] : film === "batman-returns" && i === 1 ? ["Penguin", "The Penguin"] : []])],
@@ -135,6 +157,38 @@ function withDC(deck, date, bank, revision) {
   return deck;
 }
 var datedCasts = {
+  "2026-12-26": [
+    [
+      1,
+      "avengers-age-of-ultron-featured-cast",
+      [
+        0,
+        1,
+        3
+      ],
+      "Who plays Tony Stark, Bruce Banner or the voice of Ultron in Avengers: Age of Ultron?"
+    ],
+    [
+      5,
+      "black-panther-featured-cast",
+      [
+        0,
+        1,
+        2
+      ],
+      "Which performer plays T\u2019Challa, Killmonger or Shuri in Black Panther (2018)?"
+    ],
+    [
+      2,
+      "shang-chi-and-the-legend-of-the-ten-rings-featured-cast",
+      [
+        0,
+        1,
+        2
+      ],
+      "In the Ten Rings film, name the actor behind Shang-Chi, Katy or Xialing."
+    ]
+  ],
   "2026-12-25": [
     [
       2,
@@ -255,7 +309,7 @@ function createCatalog(lanes, revision, { rolling = false } = {}) {
   function deckFor(slot, rotation) {
     return lanes.map((lane, i) => lane[rotation[(slot + 5 * i) % days]]);
   }
-  function dailyDeck(date) {
+  function scheduled(date) {
     const day = Math.floor((Date.parse(date + "T00:00:00Z") - ORIGIN_DAY) / DAY_MS);
     if (!Number.isFinite(day)) throw new Error("Invalid flight date");
     const cycle = Math.floor(day / days);
@@ -263,12 +317,39 @@ function createCatalog(lanes, revision, { rolling = false } = {}) {
     const rotation = rolling ? slots : shuffle(slots, seed("rotation-v1:" + cycle));
     return withDatedCasts(shuffle(deckFor(slot, rotation), seed(date + ":" + revision)), date, bank, revision, rolling);
   }
-  function practiceDeck(player = "", index = 0) {
+  function dailyDeck(date) {
+    const deck = scheduled(date);
+    if (date === "2026-12-26") {
+      const corrections = { "2026-12-11-b": { "0": "thor-plot", "3": "guardians-of-the-galaxy-vol-2-support-character" } }[revision] ?? {};
+      for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
+    }
+    return deck;
+  }
+  function practiceDeck(player = "", index = 0, now) {
+    const deck = basePractice(player, index);
+    if (now == null) return deck;
+    const today = utcDate(now);
+    const expired = Object.keys(rolling ? datedDC : datedCasts).sort().filter((date) => date < today);
+    const options = expired.flatMap((date) => scheduled(date).filter((q) => !bank.includes(q) && (q.artId || q.stillId)));
+    const shift = seed(revision + ":position:" + player)(days);
+    const available = rolling ? options.filter((q, i) => (i + shift) % days === index % days) : options;
+    if (!available.length) return deck;
+    const pick = seed(revision + ":archive:" + player + ":" + index);
+    for (const item of shuffle(available, pick)) {
+      const answers = new Set(item.answers.map((a) => a.label));
+      const conflicts = deck.flatMap((q, i) => (q.artId ?? q.stillId ?? q.id) === (item.artId ?? item.stillId) || q.answers.some((a) => answers.has(a.label)) ? [i] : []);
+      if (conflicts.length > 1) continue;
+      deck[conflicts[0] ?? pick(deck.length)] = item;
+      break;
+    }
+    return deck;
+  }
+  function basePractice(player = "", index = 0) {
     if (!rolling) return shuffle(bank, randomInt).slice(0, ROUNDS);
     const order = shuffle(slots, seed("practice-v1:" + player));
     return shuffle(deckFor(order[index % days], slots), seed(player + ":" + index));
   }
-  function startFlight(id, mode, now, deck = mode === "daily" ? dailyDeck(utcDate(now)) : practiceDeck()) {
+  function startFlight(id, mode, now, deck = mode === "daily" ? dailyDeck(utcDate(now)) : practiceDeck("", 0, now)) {
     return {
       id,
       mode,
@@ -506,7 +587,7 @@ function createGameApi({ store, loadCatalog: loadCatalog2, clock = Date.now, loa
           if (mode === "practice" && catalog.rolling) {
             for (let attempt = 0; attempt < 5 && !id2; attempt++) {
               const practiceIndex = await store.nextPracticeIndex(player);
-              const deck = catalog.practiceDeck(player, practiceIndex);
+              const deck = catalog.practiceDeck(player, practiceIndex, now2);
               const flight = { ...catalog.startFlight(crypto.randomUUID(), mode, now2, deck), player, practiceIndex };
               id2 = await store.createFlight(flight);
             }
