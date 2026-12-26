@@ -58,6 +58,26 @@ function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
 var datedDC = {
+  "2026-12-27": [
+    [
+      3,
+      "the-dark-knight",
+      "Name the director of The Dark Knight or the performer playing Batman or the Joker.",
+      "credits"
+    ],
+    [
+      5,
+      "wonder-woman",
+      "Who directed Wonder Woman (2017) or played Diana or Steve Trevor?",
+      "credits"
+    ],
+    [
+      4,
+      "superman-1978",
+      "In Superman (1978), give the director or the actor behind Clark Kent or Lois Lane.",
+      "credits"
+    ]
+  ],
   "2026-12-26": [
     [
       2,
@@ -144,6 +164,13 @@ var datedDC = {
 function withDC(deck, date, bank, revision) {
   if (revision !== "dc-2026-12-16-b") return deck;
   for (const [slot, film, prompt, hero, lead] of datedDC[date] ?? []) {
+    if (hero === "credits") {
+      const cast2 = bank.find((q) => q.id === film + "-lead-cast");
+      const crew = bank.find((q) => q.id === film + "-crew");
+      const answers2 = [...cast2.answers, crew.answers[0]].map((a, i) => ({ ...a, bonus: [0, 25, 50][i] }));
+      deck[slot] = { ...cast2, id: "dc-" + date + "-" + slot, prompt, answers: answers2, stillId: cast2.id };
+      continue;
+    }
     const plot = bank.find((q) => q.id === film + "-plot");
     const context = bank.find((q) => q.id === film + "-context");
     const cast = [plot.answers[lead ?? (film === "batman-returns" ? 1 : 0)], ...context.answers];
@@ -157,6 +184,38 @@ function withDC(deck, date, bank, revision) {
   return deck;
 }
 var datedCasts = {
+  "2026-12-27": [
+    [
+      5,
+      "thor-featured-cast",
+      [
+        0,
+        2,
+        3
+      ],
+      "Who plays the two princes or their father Odin in Thor (2011)?"
+    ],
+    [
+      1,
+      "iron-man-featured-cast",
+      [
+        0,
+        1,
+        2
+      ],
+      "In Iron Man (2008), name the actor playing Tony Stark, Pepper Potts or Obadiah Stane."
+    ],
+    [
+      2,
+      "captain-america-civil-war-featured-cast",
+      [
+        0,
+        2,
+        3
+      ],
+      "In Captain America: Civil War, who plays Steve Rogers, T\u2019Challa or Helmut Zemo?"
+    ]
+  ],
   "2026-12-26": [
     [
       1,
@@ -319,6 +378,10 @@ function createCatalog(lanes, revision, { rolling = false } = {}) {
   }
   function dailyDeck(date) {
     const deck = scheduled(date);
+    if (date === "2026-12-27" && revision === "2026-12-11-b") {
+      const corrections = { "0": "ant-man-and-the-wasp-quantumania-plot", "3": "eternals-lead-cast", "4": "the-avengers--avengers-infinity-war" };
+      for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
+    }
     if (date === "2026-12-26") {
       const corrections = { "2026-12-11-b": { "0": "thor-plot", "3": "guardians-of-the-galaxy-vol-2-support-character" } }[revision] ?? {};
       for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
