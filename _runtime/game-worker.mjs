@@ -58,6 +58,26 @@ function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
 var datedDC = {
+  "2026-12-28": [
+    [
+      5,
+      "birds-of-prey",
+      "Who directed Birds of Prey (2020) or played Harley Quinn or Cassandra Cain?",
+      "credits"
+    ],
+    [
+      1,
+      "aquaman",
+      "Name the director of Aquaman (2018) or the performer playing Arthur Curry or Mera.",
+      "credits"
+    ],
+    [
+      3,
+      "batman-begins",
+      "In Batman Begins, who directed or played Bruce Wayne or Henri Ducard?",
+      "credits"
+    ]
+  ],
   "2026-12-27": [
     [
       3,
@@ -184,6 +204,38 @@ function withDC(deck, date, bank, revision) {
   return deck;
 }
 var datedCasts = {
+  "2026-12-28": [
+    [
+      1,
+      "captain-marvel-featured-cast",
+      [
+        0,
+        2,
+        3
+      ],
+      "In Captain Marvel, who plays Carol Danvers, Talos or Maria Rambeau?"
+    ],
+    [
+      3,
+      "doctor-strange-featured-cast",
+      [
+        0,
+        1,
+        3
+      ],
+      "In Doctor Strange, give the actor playing Stephen Strange, Mordo or Kaecilius."
+    ],
+    [
+      5,
+      "spider-man-homecoming-featured-cast",
+      [
+        0,
+        1,
+        2
+      ],
+      "In Spider-Man: Homecoming, who plays Peter Parker, Adrian Toomes or Ned Leeds?"
+    ]
+  ],
   "2026-12-27": [
     [
       5,
@@ -378,6 +430,10 @@ function createCatalog(lanes, revision, { rolling = false } = {}) {
   }
   function dailyDeck(date) {
     const deck = scheduled(date);
+    if (date === "2026-12-28" && revision === "2026-12-11-b") {
+      const corrections = { "0": "guardians-of-the-galaxy-vol-2-lead-cast", "2": "iron-man-lead-cast" };
+      for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
+    }
     if (date === "2026-12-27" && revision === "2026-12-11-b") {
       const corrections = { "0": "ant-man-and-the-wasp-quantumania-plot", "3": "eternals-lead-cast", "4": "the-avengers--avengers-infinity-war" };
       for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
