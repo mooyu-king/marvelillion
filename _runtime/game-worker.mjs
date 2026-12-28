@@ -58,6 +58,26 @@ function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
 var datedDC = {
+  "2026-12-29": [
+    [
+      2,
+      "the-batman",
+      "Who directed The Batman (2022) or played Bruce Wayne or Selina Kyle?",
+      "credits"
+    ],
+    [
+      1,
+      "batman-returns",
+      "Name the director of Batman Returns or the performer behind Batman or Catwoman.",
+      "credits"
+    ],
+    [
+      4,
+      "shazam",
+      "Who directed Shazam! (2019) or played teenage Billy Batson or Freddy Freeman?",
+      "credits"
+    ]
+  ],
   "2026-12-28": [
     [
       5,
@@ -204,6 +224,38 @@ function withDC(deck, date, bank, revision) {
   return deck;
 }
 var datedCasts = {
+  "2026-12-29": [
+    [
+      4,
+      "thor-ragnarok-featured-cast",
+      [
+        1,
+        2,
+        3
+      ],
+      "In Thor: Ragnarok, who plays Bruce Banner, Valkyrie or Hela?"
+    ],
+    [
+      5,
+      "avengers-infinity-war-featured-cast",
+      [
+        1,
+        2,
+        3
+      ],
+      "In Avengers: Infinity War, who appears as Doctor Strange, Thanos or Gamora?"
+    ],
+    [
+      2,
+      "ant-man-featured-cast",
+      [
+        0,
+        1,
+        2
+      ],
+      "Who plays Scott Lang, Hank Pym or Hope van Dyne in the first Ant-Man film?"
+    ]
+  ],
   "2026-12-28": [
     [
       1,
@@ -430,6 +482,10 @@ function createCatalog(lanes, revision, { rolling = false } = {}) {
   }
   function dailyDeck(date) {
     const deck = scheduled(date);
+    if (date === "2026-12-29" && revision === "2026-12-11-b") {
+      const corrections = { "1": "iron-man-2-plot" };
+      for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
+    }
     if (date === "2026-12-28" && revision === "2026-12-11-b") {
       const corrections = { "0": "guardians-of-the-galaxy-vol-2-lead-cast", "2": "iron-man-lead-cast" };
       for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
