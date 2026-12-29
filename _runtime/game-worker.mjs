@@ -58,6 +58,26 @@ function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
 var datedDC = {
+  "2026-12-30": [
+    [
+      1,
+      "batman-1989",
+      "Who directed Batman (1989) or played Batman or the Joker?",
+      "credits"
+    ],
+    [
+      4,
+      "the-dark-knight-rises",
+      "In The Dark Knight Rises, who directed or played Bruce Wayne or Bane?",
+      "credits"
+    ],
+    [
+      3,
+      "man-of-steel",
+      "Who directed Man of Steel (2013) or played Clark Kent or Lois Lane?",
+      "credits"
+    ]
+  ],
   "2026-12-29": [
     [
       2,
@@ -224,6 +244,38 @@ function withDC(deck, date, bank, revision) {
   return deck;
 }
 var datedCasts = {
+  "2026-12-30": [
+    [
+      3,
+      "iron-man-3-featured-cast",
+      [
+        1,
+        2,
+        3
+      ],
+      "In Iron Man 3, who plays Pepper Potts, Aldrich Killian or Trevor Slattery?"
+    ],
+    [
+      1,
+      "guardians-of-the-galaxy-vol-2-featured-cast",
+      [
+        1,
+        2,
+        3
+      ],
+      "Who plays Yondu, Ego or Nebula in Guardians of the Galaxy Vol. 2?"
+    ],
+    [
+      2,
+      "avengers-endgame-featured-cast",
+      [
+        0,
+        1,
+        3
+      ],
+      "Who plays Tony Stark, Steve Rogers or Natasha Romanoff in Avengers: Endgame?"
+    ]
+  ],
   "2026-12-29": [
     [
       4,
@@ -482,6 +534,10 @@ function createCatalog(lanes, revision, { rolling = false } = {}) {
   }
   function dailyDeck(date) {
     const deck = scheduled(date);
+    if (date === "2026-12-30" && revision === "2026-12-11-b") {
+      const corrections = { "0": "what-if-s1e6-rescue", "4": "ant-man-and-the-wasp-quantumania-support-character", "5": "thor-ragnarok--thor-love-and-thunder" };
+      for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
+    }
     if (date === "2026-12-29" && revision === "2026-12-11-b") {
       const corrections = { "1": "iron-man-2-plot" };
       for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
