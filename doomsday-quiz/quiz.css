@@ -1,0 +1,49 @@
+body.dq{background:radial-gradient(ellipse at top,#183650,transparent 720px),#0b1024;color:#f4f7ff;font:16px/1.6 system-ui,sans-serif;margin:0}
+.dq [hidden]{display:none!important}
+.dq main{display:block;width:min(1060px,94%);margin:auto;max-width:100%;padding:0}
+.dq :is(a,button,summary){cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700}
+.dq a{color:#72eee0}
+.dq :focus-visible{outline:3px solid #ffdc65;outline-offset:3px}
+.dq button{min-width:44px;justify-content:center;background:#20365a;color:#fff;border:1px solid #496696;border-radius:12px;padding:10px 16px;font-size:16px;line-height:1.3}
+.dq button:enabled:hover{background:#304b79}
+.dq button:active{transform:translateY(1px)}
+.dq button:disabled{opacity:.72;cursor:default}
+.dq .rk-head,.dq .rk-foot{display:flex;flex-wrap:wrap;gap:10px;width:min(1060px,94%);justify-content:space-between}
+.dq .rk-head summary{padding:8px 12px}
+.dq .rk-head nav a{display:flex}
+.dq .rk-head small{display:none}
+.dq .intro{padding:24px 0 18px}
+.dq h1,.dq h2,.dq h3,.dq p{margin:0;text-align:left;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere}
+.dq h1{font:900 clamp(34px,6vw,68px)/1.08 system-ui;letter-spacing:-.045em}
+.dq h2{font:800 clamp(23px,3.4vw,32px)/1.2 system-ui;letter-spacing:-.025em;margin-bottom:14px}
+.dq h3{font:700 21px/1.35 system-ui}
+.dq .intro p{margin-top:8px}
+.dq .intro small,.dq #counter{display:block;letter-spacing:.14em;text-transform:uppercase;font-weight:850;color:#6cf1d9;margin-bottom:8px}
+.dq #player{border:1px solid #3d577b;border-radius:20px;background:#101a31;overflow:hidden}
+.dq #window{position:relative;aspect-ratio:16/9;width:100%;overflow:hidden;isolation:isolate}
+.dq #window>img,.dq #window iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
+.dq #window.playing>img{visibility:hidden}
+.dq #start{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);background:#ffce56;color:#111b32;font-size:clamp(16px,3vw,22px);padding:14px 24px;border:2px solid #fff0c3;box-shadow:0 6px 0 #a96212,0 12px 30px #08152dc9;white-space:nowrap;border-radius:48px}
+.dq .bar,.dq .sections,.dq .choices{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:10px}
+.dq .sections{gap:clamp(10px,3vw,32px);font-size:15px}
+.dq #status:not(:empty){padding:8px 12px;display:block;text-align:center}
+.dq #player:is(:fullscreen,.wide){display:flex;position:fixed;inset:0;width:100%;height:100dvh;z-index:300;flex-direction:column;border:0;border-radius:0}
+.dq #player:is(:fullscreen,.wide) #window{flex:1;min-height:0;aspect-ratio:auto}
+.dq .text{max-width:830px;margin:12px auto 40px;font-size:18px;line-height:1.74;color:#dbe4f7}
+.dq .text section{padding:24px 0;border-top:1px solid #304565;display:flow-root}
+.dq .text section h2{color:#fff}
+.dq .text figure{float:right;width:32%;max-width:235px;margin:0 0 12px 24px}
+.dq figure img{width:100%;height:auto;border-radius:16px;display:block}
+.dq figcaption{font-size:14px;line-height:1.45;margin-top:6px;color:#b0c4de}
+.dq #practice{padding:clamp(18px,4vw,32px);background:#172c46;border:1px solid #407884;border-radius:20px;margin:20px 0}
+.dq .choices{padding:16px 0;align-items:stretch}
+.dq .choices button{flex:1 1 205px;background:#104d50;border-color:#46b9af}
+.dq #answer{display:block;font-size:16px}
+.dq #advance{margin-top:14px}
+.dq #faq details{border-bottom:1px solid #395370;padding:8px 0}
+.dq #faq summary{display:flex;justify-content:space-between;width:100%;line-height:1.4}
+.dq #faq summary:after{content:'+';color:#76eee7;font-size:24px}
+.dq #faq details[open] summary:after{content:'−'}
+.dq #faq p{margin:8px 0 16px}
+.dq .rk-foot{border-top:1px solid #354467;font-size:15px}
+@media(max-width:700px){.dq .intro{padding-top:8px}.dq .text{font-size:16px}.dq .text figure{float:none;width:min(74%,215px);margin:0 auto 16px}.dq .bar button{font-size:14px;padding:9px}.dq .rk-head>a{font-size:16px}.dq #window.playing{height:74svh;aspect-ratio:auto}.dq .sections{font-size:14px;padding:6px 0}.dq .rk-head summary{font-size:14px}}
