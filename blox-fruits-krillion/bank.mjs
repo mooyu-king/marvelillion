@@ -570,6 +570,95 @@ const editions=[
   ],
   "date": "2026-12-30"
  }
+,
+
+ {
+  "lane": 3,
+  "pic": "sword",
+  "good": [
+   56,
+   57,
+   58
+  ],
+  "title": [
+   "Which Katana here has neither True nor Cursed in its English name?",
+   "¿Qué Katana de aquí no lleva True ni Cursed en inglés?",
+   "Qual Katana da lista não tem True nem Cursed no nome inglês?",
+   "哪把刀的英文名包含 Katana，但没有 True 或 Cursed？",
+   "Quel Katana de la liste ne porte ni True ni Cursed en anglais ?",
+   "Katana mana yang tidak memuat True maupun Cursed dalam nama Inggrisnya?"
+  ],
+  "id": 43,
+  "choices": [
+   60,
+   56,
+   62,
+   59,
+   64,
+   58,
+   63,
+   57
+  ],
+  "date": "2026-12-31"
+ },
+ {
+  "lane": 5,
+  "pic": "letter",
+  "good": [
+   0,
+   2,
+   5
+  ],
+  "title": [
+   "Which five-letter fruit here refers to a flame, light or molten rock?",
+   "¿Qué fruta de cinco letras en inglés alude a una llama, luz o roca fundida?",
+   "Que fruta de cinco letras em inglês sugere chama, luz ou rocha fundida?",
+   "哪个五字母果实英文名指火焰、光或岩浆？",
+   "Quel fruit de cinq lettres en anglais évoque une flamme, la lumière ou la roche fondue ?",
+   "Buah lima huruf mana dalam bahasa Inggris yang berarti nyala api, cahaya atau magma?"
+  ],
+  "id": 44,
+  "choices": [
+   6,
+   5,
+   10,
+   2,
+   7,
+   9,
+   11,
+   0
+  ],
+  "date": "2026-12-31"
+ },
+ {
+  "lane": 2,
+  "pic": "helm",
+  "good": [
+   52,
+   54,
+   55
+  ],
+  "title": [
+   "Which Third Sea boss has Empress, Captain or Pirate in its English name?",
+   "¿Qué jefe del Tercer Mar lleva Empress, Captain o Pirate en su nombre inglés?",
+   "Qual chefe do Terceiro Mar tem Empress, Captain ou Pirate no nome em inglês?",
+   "哪位第三海首领的英文名含 Empress、Captain 或 Pirate？",
+   "Quel boss de la troisième mer a Empress, Captain ou Pirate dans son nom anglais ?",
+   "Bos Laut Ketiga mana yang nama Inggrisnya memuat Empress, Captain atau Pirate?"
+  ],
+  "id": 45,
+  "choices": [
+   55,
+   46,
+   54,
+   44,
+   50,
+   42,
+   52,
+   40
+  ],
+  "date": "2026-12-31"
+ }
 
 ]
 bank.push(...editions)
@@ -587,7 +676,7 @@ export function deck(day,mode,now=Date.now()){
   const turn=(n%4)*(i%2?3:1)
   return 4*i+(turn+i+Math.floor(offset/(i+2)))%4
  })
- const fixes=day==='2026-12-30'?{"3":8,"6":23}:day==='2026-12-29'?{"1":27}:day==='2026-12-28'?{"0":18,"1":22}:day==='2026-12-27'?{"4":1}:day==='2026-12-26'?{"2":16,"3":21}:{}
+ const fixes=day==='2026-12-31'?{"0":3,"1":5,"6":25}:day==='2026-12-30'?{"3":8,"6":23}:day==='2026-12-29'?{"1":27}:day==='2026-12-28'?{"0":18,"1":22}:day==='2026-12-27'?{"4":1}:day==='2026-12-26'?{"2":16,"3":21}:{}
  return ids.slice(n%7).concat(ids.slice(0,n%7)).map((id,i)=>editions.find(q=>q.date===day&&q.lane===Math.floor(id/4))?.id??fixes[i]??id)
 }
 export const detect=tags=>tags.map(t=>languages.indexOf(t.toLowerCase().split('-')[0])).find(n=>n>=0)??0

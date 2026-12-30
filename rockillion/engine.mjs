@@ -1,4 +1,4 @@
-import {cards,words} from './bank.mjs'
+import {cards,words,editions} from './bank.mjs?v=fbe3f7ccd7e1'
 export const locales=['en','zh','es','pt','fr','de']
 export function detect(tags){return tags.map(t=>locales.indexOf(String(t).toLowerCase().split(/[-_]/)[0])).find(i=>i>=0)??0}
 export const day=(time=Date.now())=>new Date(time).toISOString().slice(0,10)
@@ -20,7 +20,7 @@ export function daily(date){
   const swap=shuffled(16,Math.imul(b,31169)+i*997)[pos>>1]%2
   return 32*i+shuffled(32,8431+i*1337)[pos^swap]
  })
- return orderRound(result,shuffled(7,Math.imul(n,98227)))
+ return orderRound(result.map((id,lane)=>editions.find(q=>q.date===date&&q.lane===lane)?.id??id),shuffled(7,Math.imul(n,98227)))
 }
 // Ease into the roster questions with a mode, rank or match term.
 function orderRound(pool,order){
@@ -30,9 +30,9 @@ function orderRound(pool,order){
  if(pro<4)[order[6],order[pro]]=[order[pro],order[6]]
  return order.map(i=>pool[i])
 }
-export function practice(avoid=[]){
+export function practice(avoid=[],now=Date.now()){
  const list=Array.from({length:7},(_,i)=>{
-  const allowed=cards.slice(32*i,32*i+32).map(q=>q.id).filter(n=>!avoid.includes(n))
+  const allowed=cards.slice(32*i,32*i+32).concat(editions.filter(q=>q.lane===i&&q.date<day(now))).map(q=>q.id).filter(n=>!avoid.includes(n))
   return allowed[Math.floor(Math.random()*allowed.length)]
  })
  return orderRound(list,shuffled(7,Date.now()>>>0))

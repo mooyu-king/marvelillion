@@ -418,10 +418,99 @@ const editions=[
   ],
   "date": "2026-12-30"
  }
+,
+
+ {
+  "lane": 5,
+  "pic": "crown",
+  "good": [
+   29,
+   30,
+   2
+  ],
+  "title": [
+   "Which King of the Ring winner was crowned in 1993, 1994 or 1996?",
+   "¿Quién ganó King of the Ring en 1993, 1994 o 1996?",
+   "Quem venceu o King of the Ring em 1993, 1994 ou 1996?",
+   "谁在 1993、1994 或 1996 年赢得了擂台之王？",
+   "Qui a remporté le King of the Ring en 1993, 1994 ou 1996 ?",
+   "Siapa pemenang King of the Ring tahun 1993, 1994 atau 1996?"
+  ],
+  "id": 37,
+  "choices": [
+   16,
+   29,
+   5,
+   2,
+   35,
+   30,
+   34,
+   7
+  ],
+  "date": "2026-12-31"
+ },
+ {
+  "lane": 2,
+  "pic": "lock",
+  "good": [
+   97,
+   98,
+   99
+  ],
+  "title": [
+   "Which hold is linked to Bret Hart, Kurt Angle or Ric Flair?",
+   "¿Qué llave se asocia con Bret Hart, Kurt Angle o Ric Flair?",
+   "Qual golpe de submissão é ligado a Bret Hart, Kurt Angle ou Ric Flair?",
+   "哪种降服技以布雷特·哈特、科特·安格或里克·弗莱尔闻名？",
+   "Quelle prise de soumission est associée à Bret Hart, Kurt Angle ou Ric Flair ?",
+   "Kuncian mana yang dikenal lewat Bret Hart, Kurt Angle atau Ric Flair?"
+  ],
+  "id": 38,
+  "choices": [
+   97,
+   88,
+   92,
+   90,
+   99,
+   98,
+   87,
+   104
+  ],
+  "date": "2026-12-31"
+ },
+ {
+  "lane": 3,
+  "pic": "key",
+  "good": [
+   18,
+   26,
+   27
+  ],
+  "title": [
+   "Who won a women's Money in the Bank ladder match in 2017, 2018 or 2020?",
+   "¿Quién ganó el combate femenino de escaleras de Money in the Bank en 2017, 2018 o 2020?",
+   "Quem venceu a luta feminina de escadas do Money in the Bank em 2017, 2018 ou 2020?",
+   "谁在 2017、2018 或 2020 年赢得了女子合约包梯子赛？",
+   "Qui a gagné le match féminin de l’échelle Money in the Bank en 2017, 2018 ou 2020 ?",
+   "Siapa pemenang laga tangga Money in the Bank putri tahun 2017, 2018 atau 2020?"
+  ],
+  "id": 39,
+  "choices": [
+   26,
+   19,
+   18,
+   27,
+   23,
+   21,
+   25,
+   20
+  ],
+  "date": "2026-12-31"
+ }
 
 ]
 bank.push(...editions)
-const replacements={'2026-12-30':{"4":15,"5":19,"6":22},'2026-12-29':{"2":3,"3":7},'2026-12-28':{}}
+const replacements={'2026-12-31':{"0":0,"1":4,"4":16,"6":27},'2026-12-30':{"4":15,"5":19,"6":22},'2026-12-29':{"2":3,"3":7},'2026-12-28':{}}
 export function deck(day,mode,now=Date.now()){
  const cutoff=new Date(now).toISOString().slice(0,10)
  const n=Math.floor(Date.parse(day)/86400000)

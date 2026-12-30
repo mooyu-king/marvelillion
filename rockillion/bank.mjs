@@ -5443,3 +5443,97 @@ export const cards=[
   "mark": ""
  }
 ]
+
+export const editions=[
+ {
+  "lane": 4,
+  "art": "barn",
+  "mark": "",
+  "good": [
+   94,
+   95,
+   96
+  ],
+  "title": [
+   "Which arena takes the match to a beach, a farm or a space station?",
+   "在哪座球场能在沙滩、农场或空间站比赛？",
+   "¿Qué arena lleva el partido a una playa, una granja o una estación espacial?",
+   "Qual arena leva o jogo à praia, à fazenda ou a uma estação espacial?",
+   "Quelle arène mène à la plage, à la ferme ou dans une station spatiale ?",
+   "In welcher Arena spielt ihr am Strand, auf einer Farm oder in einer Raumstation?"
+  ],
+  "id": 224,
+  "choices": [
+   92,
+   94,
+   95,
+   91,
+   100,
+   96,
+   103,
+   102
+  ],
+  "date": "2026-12-31"
+ },
+ {
+  "lane": 6,
+  "art": "hat",
+  "mark": "",
+  "good": [
+   122,
+   124,
+   125
+  ],
+  "title": [
+   "Which garage category lets you swap rims, put on a hat or fly a flag?",
+   "车库哪个分类能换轮圈、戴帽子或挂旗子？",
+   "¿Qué categoría del garaje permite cambiar llantas, poner un sombrero o izar una bandera?",
+   "Qual categoria da garagem troca rodas, coloca um chapéu ou exibe uma bandeira?",
+   "Quelle catégorie du garage change les jantes, ajoute un chapeau ou un drapeau ?",
+   "In welcher Garagenkategorie änderst du Felgen, Hut oder Flagge?"
+  ],
+  "id": 225,
+  "choices": [
+   127,
+   132,
+   125,
+   124,
+   131,
+   130,
+   137,
+   122
+  ],
+  "date": "2026-12-31"
+ },
+ {
+  "lane": 3,
+  "art": "ice",
+  "mark": "",
+  "good": [
+   74,
+   75,
+   76
+  ],
+  "title": [
+   "Which Rumble power can draw the ball in, freeze it or punch it away?",
+   "哪个乱斗道具能吸球、冻球或把球击飞？",
+   "¿Qué poder de Rumble atrae, congela o golpea el balón con un puño?",
+   "Qual poder do Rumble atrai, congela ou dá um soco na bola?",
+   "Quel pouvoir de Rumble attire, gèle ou frappe la balle avec un poing ?",
+   "Welches Rumble-Extra zieht den Ball an, friert ihn ein oder boxt ihn weg?"
+  ],
+  "id": 226,
+  "choices": [
+   80,
+   87,
+   89,
+   75,
+   74,
+   76,
+   83,
+   81
+  ],
+  "date": "2026-12-31"
+ }
+]
+cards.push(...editions)

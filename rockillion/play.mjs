@@ -1,5 +1,5 @@
 import {labels} from './labels.mjs'
-import {cards,words,daily,practice,day,detect,locales,match,closeChoice,tier,mark,score,streak} from './engine.mjs'
+import {cards,words,daily,practice,day,detect,locales,match,closeChoice,tier,mark,score,streak} from './engine.mjs?v=fbe3f7ccd7e1'
 const $=id=>document.getElementById(id),game=$('game'),panel=$('panel'),modal=$('modal')
 const get=k=>{try{return JSON.parse(localStorage.getItem('rock.v1.'+k))}catch{return null}}
 const put=(k,v)=>{try{localStorage.setItem('rock.v1.'+k,JSON.stringify(v))}catch{}}

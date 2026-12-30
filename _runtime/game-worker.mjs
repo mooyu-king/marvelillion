@@ -58,6 +58,29 @@ function utcDate(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
 var datedDC = {
+  "2026-12-31": [
+    [
+      1,
+      "the-dark-knight",
+      "Name the clown criminal, the district attorney or the police lieutenant in The Dark Knight.",
+      "The Joker",
+      1
+    ],
+    [
+      3,
+      "superman-1978",
+      "In Superman (1978), name the reporter played by Margot Kidder, the villain played by Gene Hackman or Superman\u2019s birth father.",
+      "Lois",
+      1
+    ],
+    [
+      5,
+      "wonder-woman",
+      "In Wonder Woman (2017), name the American pilot, Diana\u2019s aunt or the British politician hiding a god\u2019s identity.",
+      "Trevor",
+      1
+    ]
+  ],
   "2026-12-30": [
     [
       1,
@@ -244,6 +267,38 @@ function withDC(deck, date, bank, revision) {
   return deck;
 }
 var datedCasts = {
+  "2026-12-31": [
+    [
+      1,
+      "guardians-of-the-galaxy-volume-3-featured-cast",
+      [
+        1,
+        2,
+        3
+      ],
+      "In Guardians of the Galaxy Vol. 3, who voices Rocket or plays the High Evolutionary or Adam Warlock?"
+    ],
+    [
+      4,
+      "spider-man-no-way-home-featured-cast",
+      [
+        0,
+        1,
+        3
+      ],
+      "In Spider-Man: No Way Home, who plays Peter from the MCU, MJ or Norman Osborn?"
+    ],
+    [
+      3,
+      "ant-man-and-the-wasp-quantumania-featured-cast",
+      [
+        0,
+        1,
+        2
+      ],
+      "In Ant-Man and the Wasp: Quantumania, who plays Scott Lang, Cassie Lang or Janet van Dyne?"
+    ]
+  ],
   "2026-12-30": [
     [
       3,
@@ -534,6 +589,10 @@ function createCatalog(lanes, revision, { rolling = false } = {}) {
   }
   function dailyDeck(date) {
     const deck = scheduled(date);
+    if (date === "2026-12-31" && revision === "2026-12-11-b") {
+      const corrections = { "0": "black-panther-wakanda-forever-support-character", "2": "iron-man-2--iron-man-3" };
+      for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
+    }
     if (date === "2026-12-30" && revision === "2026-12-11-b") {
       const corrections = { "0": "what-if-s1e6-rescue", "4": "ant-man-and-the-wasp-quantumania-support-character", "5": "thor-ragnarok--thor-love-and-thunder" };
       for (const [slot, id] of Object.entries(corrections)) deck[slot] = bank.find((q) => q.id === id) ?? deck[slot];
